@@ -1,0 +1,32 @@
+{
+  "files": {
+    "tour_01_hakimi_start": "tour_01_hakimi_start.mp3",
+    "tour_02_xiaofan": "tour_02_xiaofan.mp3",
+    "tour_03_hakimi_fall": "tour_03_hakimi_fall.mp3",
+    "tour_04_dafeiyu": "tour_04_dafeiyu.mp3",
+    "tour_05_daju": "tour_05_daju.mp3",
+    "tour_06_grok": "tour_06_grok.mp3",
+    "tour_07_bailong": "tour_07_bailong.mp3",
+    "tour_08_hakimi_finale": "tour_08_hakimi_finale.mp3",
+    "cameo_xiaofan": "tour_02_xiaofan.mp3",
+    "cameo_dafeiyu": "tour_04_dafeiyu.mp3",
+    "cameo_daju": "tour_05_daju.mp3",
+    "cameo_grok": "tour_06_grok.mp3",
+    "cameo_bailong": "tour_07_bailong.mp3"
+  },
+  "durations": {
+    "tour_01_hakimi_start": 5.277,
+    "tour_02_xiaofan": 5.198,
+    "tour_03_hakimi_fall": 5.904,
+    "tour_04_dafeiyu": 3.866,
+    "tour_05_daju": 5.486,
+    "tour_06_grok": 8.542,
+    "tour_07_bailong": 6.792,
+    "tour_08_hakimi_finale": 7.497,
+    "cameo_xiaofan": 5.198,
+    "cameo_dafeiyu": 3.866,
+    "cameo_daju": 5.486,
+    "cameo_grok": 8.542,
+    "cameo_bailong": 6.792
+  }
+}
