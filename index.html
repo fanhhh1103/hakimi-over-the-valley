@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>哈基米红翼飞越樱花谷 · Hakimi Over the Valley (B11)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #8fb8e6;
+      font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+      user-select: none;
+    }
+    #canvas-wrap { position: fixed; inset: 0; }
+    canvas { display: block; width: 100%; height: 100%; }
+
+    /* Top-right minimal Ghibli lantern & timer HUD */
+    #hud-top {
+      position: fixed; top: 18px; right: 22px; z-index: 20;
+      text-align: right; color: #fffaf0;
+      text-shadow: 0 2px 10px rgba(24, 34, 62, 0.55), 0 1px 2px rgba(24, 34, 62, 0.8);
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+    }
+    #hud-lanterns {
+      font-size: 20px; font-weight: 700; letter-spacing: 0.5px;
+      display: flex; align-items: center; justify-content: flex-end; gap: 6px;
+    }
+    .lantern-dot {
+      width: 12px; height: 15px; border-radius: 5px;
+      background: radial-gradient(circle at 40% 35%, #fff7cc, #f5a623 65%, #c96a12);
+      box-shadow: 0 0 10px rgba(255, 210, 90, 0.9);
+      display: inline-block;
+    }
+    #hud-time { font-size: 14px; font-weight: 600; opacity: 0.92; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    #hud-speed { font-size: 12px; opacity: 0.8; margin-top: 2px; letter-spacing: 0.4px; }
+
+    /* Top-left subtle landmark / badge */
+    #hud-left {
+      position: fixed; top: 18px; left: 22px; z-index: 20;
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+    }
+    #zone-pill {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 6px 14px; border-radius: 999px;
+      background: rgba(24, 33, 58, 0.42);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 245, 225, 0.28);
+      color: #fffaf0; font-size: 13px; font-weight: 600;
+      text-shadow: 0 1px 3px rgba(0,0,0,0.4);
+      opacity: 0; transform: translateY(-4px);
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+    #zone-pill.show { opacity: 1; transform: translateY(0); }
+
+    /* Title overlay (matches reference clean bottom-center poetic Ghibli title) */
+    #title-overlay {
+      position: fixed; inset: 0; z-index: 30;
+      display: flex; flex-direction: column; justify-content: flex-end; align-items: center;
+      padding-bottom: 54px;
+      background: linear-gradient(to top, rgba(20, 28, 48, 0.48) 0%, rgba(20, 28, 48, 0.0) 36%);
+      transition: opacity 0.55s ease;
+      cursor: pointer;
+    }
+    #title-overlay.hidden { opacity: 0; pointer-events: none; }
+    #title-main {
+      color: #fffdf7;
+      font-size: clamp(28px, 4.2vw, 48px);
+      font-weight: 800;
+      letter-spacing: 2px;
+      text-shadow: 0 3px 18px rgba(24, 28, 48, 0.65), 0 1px 3px rgba(0, 0, 0, 0.5);
+    }
+    #title-en {
+      color: #ffe9be;
+      font-size: 14px; font-weight: 600; letter-spacing: 3px; text-transform: uppercase;
+      margin-top: 4px;
+      text-shadow: 0 2px 10px rgba(24, 28, 48, 0.7);
+    }
+    #title-hint {
+      margin-top: 12px;
+      color: rgba(255, 250, 240, 0.94);
+      font-size: 14px; font-weight: 500;
+      text-shadow: 0 1px 8px rgba(0,0,0,0.65);
+    }
+    #title-actions {
+      margin-top: 18px; display: flex; gap: 12px; flex-wrap: wrap; justify-content: center;
+    }
+    .hero-btn {
+      padding: 10px 22px; border-radius: 999px; border: none; cursor: pointer;
+      font-size: 14px; font-weight: 700; letter-spacing: 0.5px;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+    }
+    .hero-btn.primary {
+      background: linear-gradient(135deg, #ef5343, #d9362b);
+      color: #fffaf0;
+      box-shadow: 0 6px 20px rgba(217, 54, 43, 0.45), inset 0 1px 0 rgba(255,255,255,0.35);
+    }
+    .hero-btn.secondary {
+      background: rgba(255, 250, 240, 0.22);
+      color: #fffdf7;
+      border: 1px solid rgba(255, 250, 240, 0.55);
+      backdrop-filter: blur(8px);
+    }
+    .hero-btn:hover { transform: translateY(-2px); }
+
+    /* Subtitle bar for Chinese voice acting */
+    #subtitle-box {
+      position: fixed; left: 50%; bottom: 68px; transform: translateX(-50%) translateY(10px);
+      z-index: 25; max-width: min(760px, 90vw);
+      padding: 10px 20px 12px;
+      border-radius: 16px;
+      background: rgba(22, 28, 46, 0.68);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 236, 198, 0.34);
+      box-shadow: 0 8px 28px rgba(10, 16, 32, 0.35);
+      color: #fffcf5;
+      text-align: center;
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.28s ease, transform 0.28s ease, bottom 0.25s ease;
+    }
+    #subtitle-box.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    body.clean-hud #subtitle-box { bottom: 26px; }
+    #sub-meta {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      margin-bottom: 4px; font-size: 12px; font-weight: 700; letter-spacing: 0.6px;
+    }
+    #sub-role { color: #ffd479; }
+    #sub-tag {
+      padding: 1px 8px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14); color: #e8eefc; font-weight: 600;
+    }
+    #sub-text {
+      font-size: 16px; line-height: 1.5; font-weight: 600;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+    }
+    #sub-text .hl { color: #ffd479; }
+    #sub-text .hl-pink { color: #f9a8d4; }
+
+    /* Toast badge */
+    #toast-box {
+      position: fixed; top: 64px; left: 50%; transform: translateX(-50%) translateY(-8px);
+      z-index: 26; padding: 7px 16px; border-radius: 999px;
+      background: rgba(25, 34, 56, 0.72); backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 224, 150, 0.45);
+      color: #fffaf0; font-size: 13px; font-weight: 700;
+      opacity: 0; pointer-events: none; transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    #toast-box.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* Bottom compact control bar */
+    #control-bar {
+      position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%);
+      z-index: 22; display: flex; align-items: center; gap: 6px; flex-wrap: nowrap;
+      padding: 6px 10px; border-radius: 999px;
+      background: rgba(22, 30, 50, 0.56);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 245, 225, 0.24);
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+    body.clean-hud #control-bar { opacity: 0; pointer-events: none; transform: translateX(-50%) translateY(14px); }
+    .ctl-btn {
+      background: rgba(255, 255, 255, 0.12); color: #fffaf0;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 999px; padding: 5px 11px;
+      font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap;
+      transition: background 0.15s ease, transform 0.12s ease;
+    }
+    .ctl-btn:hover { background: rgba(255, 255, 255, 0.24); }
+    .ctl-btn.active {
+      background: linear-gradient(135deg, #ef5343, #e07b2a);
+      border-color: rgba(255, 240, 200, 0.55);
+      color: #fff;
+    }
+    .ctl-sep { width: 1px; height: 16px; background: rgba(255,255,255,0.2); margin: 0 2px; }
+
+    /* Loading screen */
+    #loading-mask {
+      position: fixed; inset: 0; z-index: 50;
+      background: linear-gradient(160deg, #5a8fd6 0%, #9ac3ee 52%, #ffd7a6 100%);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+      color: #fffdf8; transition: opacity 0.5s ease;
+    }
+    #loading-mask.done { opacity: 0; pointer-events: none; }
+    .load-title { font-size: 24px; font-weight: 800; letter-spacing: 2px; text-shadow: 0 2px 12px rgba(24,42,80,0.35); }
+    .load-bar-bg { width: 240px; height: 6px; border-radius: 999px; background: rgba(255,255,255,0.32); overflow: hidden; }
+    #load-bar-fill { width: 8%; height: 100%; background: #fff7dd; border-radius: 999px; transition: width 0.25s ease; }
+    #load-msg { font-size: 13px; opacity: 0.92; font-weight: 600; }
+  </style>
+  <script type="module" crossorigin src="./assets/index-DI803UV6.js"></script>
+</head>
+<body>
+  <div id="canvas-wrap"></div>
+
+  <div id="loading-mask">
+    <div class="load-title">哈基米红翼飞越樱花谷</div>
+    <div class="load-bar-bg"><div id="load-bar-fill"></div></div>
+    <div id="load-msg">正在绘制吉卜力手绘山谷与装配红双翼机…</div>
+  </div>
+
+  <div id="hud-left">
+    <div id="zone-pill">🌸 樱花岭跑道</div>
+  </div>
+
+  <div id="hud-top">
+    <div id="hud-lanterns"><span class="lantern-dot"></span><span id="lantern-count">0 / 60</span></div>
+    <div id="hud-time">0:00</div>
+    <div id="hud-speed">124 km/h</div>
+  </div>
+
+  <div id="toast-box">✨ 收集灯笼！</div>
+
+  <div id="subtitle-box">
+    <div id="sub-meta">
+      <span id="sub-role">哈基米 · Gemini</span>
+      <span id="sub-tag">樱花岭起飞</span>
+    </div>
+    <div id="sub-text">反重力红双翼机准备就绪，起飞喵！</div>
+  </div>
+
+  <div id="title-overlay">
+    <div id="title-main">哈基米红翼飞越樱花谷</div>
+    <div id="title-en">Hakimi Over the Valley · Tripo H3.5 × Three.js</div>
+    <div id="title-hint">W S 爬升俯冲 · A D 侧倾转弯 · Space 涡流加速 · C 切机位 · P 电影巡航 · B 灰盒对比</div>
+    <div id="title-actions">
+      <button class="hero-btn primary" id="btn-start-tour">▶ 一键电影巡航 (P)</button>
+      <button class="hero-btn secondary" id="btn-start-free">✈ 自由驾驶起飞</button>
+    </div>
+  </div>
+
+  <div id="control-bar">
+    <button class="ctl-btn" id="btn-tour" title="一键 36 秒有声电影巡航">P 巡航</button>
+    <button class="ctl-btn" id="btn-cam" title="切换追尾/机头特写/电影侧拍机位">C 机位</button>
+    <button class="ctl-btn" id="btn-reset" title="回到樱花岭起点">R 重飞</button>
+    <div class="ctl-sep"></div>
+    <button class="ctl-btn" id="btn-grey" title="一键切换纯代码灰盒底坯 vs 手绘油画终版">B 灰盒</button>
+    <button class="ctl-btn active" id="btn-voice" title="开关中文配音">V 配音</button>
+    <button class="ctl-btn active" id="btn-mute" title="开关原声配乐与音效">M 音效</button>
+    <button class="ctl-btn" id="btn-hud" title="隐藏底部操作栏用于纯净录屏">H 隐藏</button>
+  </div>
+
+</body>
+</html>
